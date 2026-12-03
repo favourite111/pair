@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>June X | QR Code Login</title>
+  <meta name="description" content="Scan a QR code to link your WhatsApp account to June X.">
+  <link rel="icon" href="https://github.com/eminentboy11.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #0b0d12; color: #e5e7eb; }
+    .gold-text { background: linear-gradient(135deg, #f5c542, #d4a017); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .card { background: #11141b; border: 1px solid rgba(245,197,66,0.12); border-radius: 1rem; }
+    .btn-gold { background: linear-gradient(135deg, #f5c542, #d4a017); color: #14100a; font-weight: 700; transition: transform .15s, box-shadow .15s; }
+    .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,197,66,0.25); }
+    .btn-ghost { border: 1px solid rgba(245,197,66,0.35); color: #f5c542; transition: background .15s; }
+    .btn-ghost:hover { background: rgba(245,197,66,0.08); }
+    .hidden { display: none; }
+    #qrFrame { background: #fff; border-radius: 16px; padding: 12px; transition: opacity .18s; }
+    #qrFrame.stale { opacity: .35; filter: grayscale(1); }
+    #qrFrame svg, #qrFrame img { display: block; width: 100%; height: auto; border-radius: 8px; }
+    .shimmer { background: linear-gradient(90deg,#14181f 25%,#1b212b 50%,#14181f 75%); background-size: 200% 100%; animation: sh 1.2s infinite; }
+    @keyframes sh { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+    .tick { height: 3px; background: rgba(245,197,66,.25); border-radius: 99px; overflow: hidden; }
+    .tick > i { display: block; height: 100%; background: linear-gradient(90deg,#f5c542,#d4a017); width: 100%; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <nav class="flex items-center justify-between px-6 md:px-12 py-5 border-b border-yellow-500/10">
+    <a href="/" class="flex items-center gap-3 no-underline">
+      <img src="https://github.com/eminentboy11.png" alt="June X" class="w-9 h-9 rounded-full border border-yellow-500/50">
+      <span class="font-bold text-lg">June <span class="gold-text">X</span></span>
+    </a>
+    <a href="__BOT_REPO__" target="_blank" class="text-gray-400 hover:text-yellow-400 text-sm no-underline flex items-center gap-2">
+      <i class="fab fa-github"></i> Source
+    </a>
+  </nav>
+
+  <main class="flex-1 flex items-center justify-center px-6 py-14">
+    <div class="max-w-lg w-full">
+      <div class="card p-8 md:p-10 text-center">
+
+        <!-- idle -->
+        <div id="viewIdle">
+          <h1 class="text-2xl font-extrabold">QR <span class="gold-text">Login</span></h1>
+          <p class="text-gray-400 text-sm mt-2">Scan the QR with your phone to link your June X session.</p>
+          <button id="startBtn" class="btn-gold w-full rounded-xl py-4 mt-7 text-base">
+            <i class="fas fa-qrcode mr-2"></i>Generate QR Code
+          </button>
+          <p class="text-gray-500 text-xs mt-6">WhatsApp → <span class="text-gray-300">Settings → Linked Devices → Link a Device</span> → scan.</p>
+        </div>
+
+        <!-- live -->
+        <div id="viewLive" class="hidden">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-extrabold text-left">Scan to link</h2>
+            <span id="statusPill" class="text-xs font-semibold px-3 py-1 rounded-full border border-yellow-500/30 text-yellow-400">connecting…</span>
+          </div>
+
+          <div class="relative mt-6 mx-auto" style="max-width:300px">
+            <div id="qrFrame" class="aspect-square shimmer"></div>
+            <div id="qrOverlay" class="hidden absolute inset-0 flex items-center justify-center rounded-2xl bg-black/70">
+              <div class="text-center px-4">
+                <i class="fas fa-rotate text-yellow-400 text-2xl"></i>
+                <p id="overlayText" class="text-sm text-gray-200 mt-2">Refreshing…</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tick mt-5"><i id="tickBar"></i></div>
+          <p id="countdown" class="text-xs text-gray-500 mt-2">This code refreshes automatically.</p>
+
+          <div class="flex gap-3 mt-6">
+            <button id="restartBtn" class="btn-ghost flex-1 rounded-xl py-3 text-sm font-semibold"><i class="fas fa-rotate mr-2"></i>New QR</button>
+            <button id="cancelBtn" class="flex-1 rounded-xl py-3 text-sm font-semibold border border-gray-600/40 text-gray-400 hover:bg-white/5"><i class="fas fa-xmark mr-2"></i>Cancel</button>
+          </div>
+        </div>
+
+        <!-- done -->
+        <div id="viewDone" class="hidden">
+          <div class="w-14 h-14 rounded-full bg-yellow-500/15 border border-yellow-500/40 flex items-center justify-center mx-auto">
+            <i class="fas fa-check text-yellow-400 text-xl"></i>
+          </div>
+          <h2 class="text-xl font-extrabold mt-4">Linked</h2>
+          <p class="text-gray-400 text-sm mt-2">Your session was sent to your WhatsApp.</p>
+          <div id="handleBox" class="text-lg font-bold text-yellow-300 bg-[#0b0d12] border border-yellow-500/25 rounded-xl py-4 mt-5 select-all">—</div>
+          <button id="copyHandle" class="btn-gold w-full rounded-xl py-3.5 mt-4 text-sm"><i class="far fa-copy mr-2"></i><span id="copyText">Copy Session ID</span></button>
+          <a href="/" class="block text-gray-500 hover:text-yellow-400 text-xs mt-5 no-underline">Back to home</a>
+        </div>
+
+        <!-- error -->
+        <div id="viewError" class="hidden">
+          <div class="w-14 h-14 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mx-auto">
+            <i class="fas fa-circle-exclamation text-red-400 text-xl"></i>
+          </div>
+          <h2 id="errTitle" class="text-xl font-extrabold mt-4">Couldn't finish</h2>
+          <p id="errMsg" class="text-gray-400 text-sm mt-2">Something went wrong.</p>
+          <button id="retryBtn" class="btn-gold w-full rounded-xl py-3.5 mt-6 text-sm"><i class="fas fa-rotate mr-2"></i>Try again</button>
+          <a href="/" class="block text-gray-500 hover:text-yellow-400 text-xs mt-5 no-underline">Back to home</a>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer class="px-6 py-6 border-t border-yellow-500/10 text-center text-gray-500 text-xs">
+    &copy; <span id="yr"></span> June X — Session Server
+  </footer>
+
+  <script>
+    document.getElementById('yr').textContent = new Date().getFullYear();
+
+    const el = (id) => document.getElementById(id);
+    const views = { idle: el('viewIdle'), live: el('viewLive'), done: el('viewDone'), error: el('viewError') };
+    const qrFrame = el('qrFrame'), qrOverlay = el('qrOverlay'), overlayText = el('overlayText');
+    const statusPill = el('statusPill'), tickBar = el('tickBar'), countdown = el('countdown');
+
+    let source = null;        // EventSource
+    let pairingId = null;
+    let tickTimer = null;     // countdown interval
+    let expiresAt = 0;
+
+    function show(name) {
+      for (const k in views) views[k].classList.toggle('hidden', k !== name);
+    }
+
+    function stopAll() {
+      if (source) { source.close(); source = null; }
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    }
+
+    function startCountdown(ms) {
+      expiresAt = Date.now() + ms;
+      qrFrame.classList.remove('stale');
+      qrOverlay.classList.add('hidden');
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        const left = expiresAt - Date.now();
+        const pct = Math.max(0, Math.min(100, (left / ms) * 100));
+        tickBar.style.width = pct + '%';
+        if (left <= 0) {
+          qrFrame.classList.add('stale');
+          qrOverlay.classList.remove('hidden');
+          overlayText.textContent = 'Refreshing…';
+          countdown.textContent = 'Getting a fresh code…';
+        } else {
+          countdown.textContent = 'This code refreshes in ' + Math.ceil(left / 1000) + 's';
+        }
+      }, 250);
+    }
+
+    function setStatus(text, tone) {
+      statusPill.textContent = text;
+      statusPill.className = 'text-xs font-semibold px-3 py-1 rounded-full border ' +
+        (tone === 'ok' ? 'border-green-500/40 text-green-400'
+         : tone === 'warn' ? 'border-red-500/40 text-red-400'
+         : 'border-yellow-500/30 text-yellow-400');
+    }
+
+    async function start() {
+      stopAll();
+      show('live');
+      setStatus('starting…');
+      qrFrame.className = 'aspect-square shimmer';
+      qrFrame.innerHTML = '';
+      qrOverlay.classList.add('hidden');
+      tickBar.style.width = '100%';
+
+      let id;
+      try {
+        const r = await fetch('/qr/session/pair', { method: 'POST' });
+        const data = await r.json();
+        id = data.id;
+        if (!id) throw new Error(data.code || 'Could not start a pairing.');
+      } catch (e) {
+        return fail('Could not start', e.message);
+      }
+      pairingId = id;
+      attach(id);
+    }
+
+    function attach(id) {
+      source = new EventSource('/qr/session/' + encodeURIComponent(id) + '/stream');
+
+      source.addEventListener('status', (ev) => {
+        const { state } = JSON.parse(ev.data);
+        if (state === 'qr') setStatus('waiting for scan');
+        else if (state === 'linked') { setStatus('linked'); qrFrame.classList.add('stale'); }
+        else setStatus(state === 'starting' ? 'starting…' : state + '…');
+      });
+
+      source.addEventListener('qr', (ev) => {
+        const { png, expiresInMs } = JSON.parse(ev.data);
+        const img = new Image();
+        img.alt = 'QR code';
+        img.onload = () => {
+          qrFrame.className = '';           // drop shimmer
+          qrFrame.innerHTML = '';
+          qrFrame.appendChild(img);
+          startCountdown(expiresInMs || 20000);
+        };
+        img.src = png;
+        setStatus('waiting for scan');
+        countdown.textContent = 'Scan with WhatsApp → Linked devices';
+      });
+
+      source.addEventListener('linked', (ev) => {
+        const { handle } = JSON.parse(ev.data);
+        stopAll();
+        el('handleBox').textContent = handle || '—';
+        show('done');
+      });
+
+      source.addEventListener('error', (ev) => {
+        // two error sources share this event name: our own SSE 'error' frames and
+        // the browser's connection error. Only the former carries data.
+        if (ev.data) {
+          const { reason, message } = JSON.parse(ev.data);
+          stopAll();
+          return fail(reasonTitle(reason), message);
+        }
+      });
+
+      source.onerror = () => {
+        // network drop / server closed the stream. EventSource retries by itself,
+        // but if the pairing is gone it will 404 forever — probe once, then stop.
+        if (!source) return;
+        fetch('/qr/session/' + encodeURIComponent(id) + '/state')
+          .then((r) => { if (r.status === 404) { stopAll(); fail('Pairing expired', 'Start a new QR to try again.'); } })
+          .catch(() => {});
+      };
+    }
+
+    function reasonTitle(reason) {
+      return ({
+        qr_expired: 'QR expired',
+        rejected: 'Rejected by WhatsApp',
+        no_storage: 'Storage unavailable',
+        no_creds: 'Link did not finish',
+        send_failed: 'Could not deliver',
+        disconnected: 'Disconnected',
+      })[reason] || 'Couldn\'t finish';
+    }
+
+    function fail(title, msg) {
+      el('errTitle').textContent = title;
+      el('errMsg').textContent = msg || 'Please try again.';
+      show('error');
+    }
+
+    el('startBtn').addEventListener('click', start);
+    el('retryBtn').addEventListener('click', start);
+    el('restartBtn').addEventListener('click', async () => {
+      if (pairingId) { try { await fetch('/qr/session/' + encodeURIComponent(pairingId), { method: 'DELETE' }); } catch (_) {} }
+      start();
+    });
+    el('cancelBtn').addEventListener('click', async () => {
+      stopAll();
+      if (pairingId) { try { await fetch('/qr/session/' + encodeURIComponent(pairingId), { method: 'DELETE' }); } catch (_) {} }
+      pairingId = null;
+      show('idle');
+    });
+    el('copyHandle').addEventListener('click', () => {
+      navigator.clipboard.writeText(el('handleBox').textContent).then(() => {
+        el('copyText').textContent = 'Copied!';
+        setTimeout(() => { el('copyText').textContent = 'Copy Session ID'; }, 2200);
+      });
+    });
+
+    // leaving the page: drop the socket rather than letting it idle to timeout
+    window.addEventListener('pagehide', () => {
+      stopAll();
+      if (pairingId) { try { navigator.sendBeacon && fetch('/qr/session/' + encodeURIComponent(pairingId), { method: 'DELETE', keepalive: true }); } catch (_) {} }
+    });
+  </script>
+</body>
+</html>

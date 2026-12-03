@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>June X | Pair Code Login</title>
+  <meta name="description" content="Get a WhatsApp pairing code for your June X bot session.">
+  <link rel="icon" href="https://github.com/eminentboy11.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #0b0d12; color: #e5e7eb; }
+    .gold-text { background: linear-gradient(135deg, #f5c542, #d4a017); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .card { background: #11141b; border: 1px solid rgba(245,197,66,0.12); border-radius: 1rem; }
+    .btn-gold { background: linear-gradient(135deg, #f5c542, #d4a017); color: #14100a; font-weight: 700; transition: transform .15s, box-shadow .15s; }
+    .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,197,66,0.25); }
+    .btn-gold:disabled { opacity: .55; transform: none; box-shadow: none; cursor: not-allowed; }
+    input:focus { outline: none; border-color: #f5c542 !important; box-shadow: 0 0 0 3px rgba(245,197,66,0.12); }
+    .shake { animation: shake .45s; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    #pairCode { letter-spacing: .35em; font-family: 'Courier New', monospace; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <nav class="flex items-center justify-between px-6 md:px-12 py-5 border-b border-yellow-500/10">
+    <a href="/" class="flex items-center gap-3 no-underline">
+      <img src="https://github.com/eminentboy11.png" alt="June X" class="w-9 h-9 rounded-full border border-yellow-500/50">
+      <span class="font-bold text-lg">June <span class="gold-text">X</span></span>
+    </a>
+    <a href="__BOT_REPO__" target="_blank" class="text-gray-400 hover:text-yellow-400 text-sm no-underline flex items-center gap-2">
+      <i class="fab fa-github"></i> Source
+    </a>
+  </nav>
+
+  <main class="flex-1 flex items-center justify-center px-6 py-14">
+    <div class="max-w-lg w-full">
+      <!-- FORM -->
+      <div id="formSection" class="card p-8 md:p-10">
+        <h1 class="text-2xl font-extrabold">Pair Code <span class="gold-text">Login</span></h1>
+        <p class="text-gray-400 text-sm mt-2">Enter your WhatsApp number (with country code, no <span class="text-gray-200">+</span> sign).</p>
+
+        <div id="phoneError" class="hidden mt-4 text-sm text-red-400 bg-red-500/10 border border-red-500/25 rounded-lg px-4 py-3">
+          <i class="fas fa-circle-exclamation mr-2"></i><span id="phoneErrorText"></span>
+        </div>
+
+        <input id="phoneNumber" type="tel" inputmode="numeric" placeholder="e.g. 254712345678" maxlength="15"
+          class="w-full mt-5 bg-[#0b0d12] border border-yellow-500/20 rounded-xl px-5 py-4 text-lg tracking-wider text-center text-yellow-100 placeholder-gray-600 transition">
+
+        <button id="submitBtn" class="btn-gold w-full rounded-xl py-4 mt-6 text-base">
+          <span id="btnContent"><i class="fas fa-bolt mr-2"></i>Get Pair Code</span>
+          <span id="btnLoading" class="hidden"><i class="fas fa-circle-notch fa-spin mr-2"></i>Requesting…</span>
+        </button>
+
+        <div id="generalError" class="hidden mt-4 text-sm text-red-400 bg-red-500/10 border border-red-500/25 rounded-lg px-4 py-3"></div>
+
+        <p class="text-gray-500 text-xs mt-6 text-center">WhatsApp → <span class="text-gray-300">Settings → Linked Devices → Link a Device</span>, then enter the code there.</p>
+      </div>
+
+      <!-- RESULT -->
+      <div id="resultSection" class="hidden card p-8 md:p-10 text-center">
+        <div class="w-14 h-14 rounded-full bg-yellow-500/15 border border-yellow-500/40 flex items-center justify-center mx-auto">
+          <i class="fas fa-check text-yellow-400 text-xl"></i>
+        </div>
+        <h2 class="text-xl font-extrabold mt-4">Your Pair Code</h2>
+        <div id="pairCode" class="text-3xl md:text-4xl font-bold text-yellow-300 bg-[#0b0d12] border border-yellow-500/25 rounded-xl py-5 mt-5 select-all">----</div>
+        <p class="text-gray-500 text-xs mt-3">Enter this in WhatsApp within 2 minutes.</p>
+
+        <div class="flex gap-3 mt-7">
+          <button id="copyBtn" class="btn-gold flex-1 rounded-xl py-3.5 text-sm"><i class="far fa-copy mr-2"></i><span id="copyText">Copy Code</span></button>
+          <button id="newCodeBtn" class="flex-1 rounded-xl py-3.5 text-sm font-semibold border border-yellow-500/35 text-yellow-400 hover:bg-yellow-500/10"><i class="fas fa-rotate mr-2"></i>New Code</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="px-6 py-6 border-t border-yellow-500/10 text-center text-gray-500 text-xs">
+    &copy; <span id="yr"></span> June X — Session Server
+  </footer>
+
+  <script>
+    document.getElementById('yr').textContent = new Date().getFullYear();
+
+    const phoneInput   = document.getElementById('phoneNumber');
+    const submitBtn    = document.getElementById('submitBtn');
+    const btnContent   = document.getElementById('btnContent');
+    const btnLoading   = document.getElementById('btnLoading');
+    const phoneError   = document.getElementById('phoneError');
+    const phoneErrTxt  = document.getElementById('phoneErrorText');
+    const generalError = document.getElementById('generalError');
+    const formSection  = document.getElementById('formSection');
+    const resultSection= document.getElementById('resultSection');
+    const pairCode     = document.getElementById('pairCode');
+    const copyBtn      = document.getElementById('copyBtn');
+    const copyText     = document.getElementById('copyText');
+    const newCodeBtn   = document.getElementById('newCodeBtn');
+
+    phoneInput.addEventListener('input', () => {
+      phoneInput.value = phoneInput.value.replace(/\D/g, '');
+      phoneError.classList.add('hidden');
+      generalError.classList.add('hidden');
+    });
+    phoneInput.addEventListener('keydown', e => { if (e.key === 'Enter') submitBtn.click(); });
+
+    function showPhoneError(msg) {
+      phoneErrTxt.textContent = msg;
+      phoneError.classList.remove('hidden');
+      phoneInput.classList.add('shake');
+      setTimeout(() => phoneInput.classList.remove('shake'), 450);
+    }
+
+    submitBtn.addEventListener('click', async () => {
+      const num = phoneInput.value.trim();
+      if (!num || num.length < 10 || num.length > 15) {
+        showPhoneError('Enter a valid number (10–15 digits, no + sign)');
+        return;
+      }
+      phoneError.classList.add('hidden');
+      generalError.classList.add('hidden');
+      btnContent.classList.add('hidden');
+      btnLoading.classList.remove('hidden');
+      submitBtn.disabled = true;
+
+      try {
+        const res  = await fetch(`/code?number=${encodeURIComponent(num)}`);
+        const data = await res.json();
+        const code = data.code || '';
+        if (!res.ok || !code || code.toLowerCase().includes('error') || code.toLowerCase().includes('unavailable')) {
+          throw new Error(code || 'Service unavailable. Please try again.');
+        }
+        pairCode.textContent = code;
+        formSection.classList.add('hidden');
+        resultSection.classList.remove('hidden');
+      } catch (err) {
+        generalError.textContent = err.message || 'Failed to get code. Please try again.';
+        generalError.classList.remove('hidden');
+      } finally {
+        btnContent.classList.remove('hidden');
+        btnLoading.classList.add('hidden');
+        submitBtn.disabled = false;
+      }
+    });
+
+    copyBtn.addEventListener('click', () => {
+      const code = pairCode.textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        copyText.textContent = 'Copied!';
+        setTimeout(() => { copyText.textContent = 'Copy Code'; }, 2500);
+      });
+    });
+
+    newCodeBtn.addEventListener('click', () => {
+      resultSection.classList.add('hidden');
+      formSection.classList.remove('hidden');
+      phoneInput.value = '';
+      phoneInput.focus();
+    });
+  </script>
+</body>
+</html>

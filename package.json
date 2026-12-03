@@ -1,0 +1,31 @@
+{
+  "name": "velvet-sparrow-sessions",
+  "main": "./index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "pm2 start index.js --deep-monitoring --attach --name juness",
+    "start:node": "node index.js",
+    "pm2:start": "pm2 start ecosystem.config.js",
+    "pm2:stop": "pm2 stop juness",
+    "pm2:restart": "pm2 restart juness",
+    "test": "node --test test/",
+    "stop": "pm2 stop juness",
+    "restart": "pm2 restart juness"
+  },
+  "author": "eminentboy11",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "npm:baileys@6.7.21",
+    "body-parser": "^2.2.2",
+    "dotenv": "^17.3.1",
+    "express": "*",
+    "mongoose": "^9.3.0",
+    "pg": "^8.20.0",
+    "pino": "^10.3.1",
+    "pm2": "^6.0.14",
+    "qrcode": "^1.5.4"
+  }
+}

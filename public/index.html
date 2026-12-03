@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>June X | WhatsApp Session Generator</title>
+  <meta name="description" content="Generate WhatsApp session IDs for the June X fleet — pairing code or QR, your choice.">
+  <link rel="icon" href="https://github.com/eminentboy11.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #0b0d12; color: #e5e7eb; }
+    .gold-text { background: linear-gradient(135deg, #f5c542, #d4a017); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .card { background: #11141b; border: 1px solid rgba(245,197,66,0.12); border-radius: 1rem; }
+    .btn-gold { background: linear-gradient(135deg, #f5c542, #d4a017); color: #14100a; font-weight: 700; transition: transform .15s, box-shadow .15s; }
+    .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,197,66,0.25); }
+    .btn-ghost { border: 1px solid rgba(245,197,66,0.35); color: #f5c542; transition: background .15s; }
+    .btn-ghost:hover { background: rgba(245,197,66,0.08); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <nav class="flex items-center justify-between px-6 md:px-12 py-5 border-b border-yellow-500/10">
+    <a href="/" class="flex items-center gap-3 no-underline">
+      <img src="https://github.com/eminentboy11.png" alt="June X" class="w-9 h-9 rounded-full border border-yellow-500/50">
+      <span class="font-bold text-lg">June <span class="gold-text">X</span></span>
+    </a>
+    <a href="__BOT_REPO__" target="_blank" class="text-gray-400 hover:text-yellow-400 text-sm no-underline flex items-center gap-2">
+      <i class="fab fa-github"></i> Source
+    </a>
+  </nav>
+
+  <main class="flex-1 flex items-center justify-center px-6 py-14">
+    <div class="max-w-2xl w-full text-center">
+      <div class="card p-10 md:p-14" data-fade>
+        <img src="https://github.com/eminentboy11.png" alt="June X" class="w-20 h-20 rounded-2xl mx-auto border border-yellow-500/40 shadow-lg shadow-yellow-500/10">
+        <h1 class="text-3xl md:text-4xl font-extrabold mt-6">June <span class="gold-text">X</span> Sessions</h1>
+        <p class="text-gray-400 mt-3">Generate a WhatsApp session for your June X bot.<br>Pairing code or QR — both take under a minute.</p>
+
+        <div class="flex flex-col sm:flex-row gap-4 justify-center mt-9">
+          <a href="/pair" class="btn-gold no-underline rounded-xl px-8 py-4 inline-flex items-center justify-center gap-3">
+            <i class="fas fa-link"></i> Pair Code
+          </a>
+          <a href="/qr" class="btn-ghost no-underline rounded-xl px-8 py-4 inline-flex items-center justify-center gap-3 font-semibold">
+            <i class="fas fa-qrcode"></i> QR Code
+          </a>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-5 mt-12 text-left">
+          <div class="card p-5">
+            <div class="gold-text font-extrabold text-sm">STEP 1</div>
+            <p class="text-sm text-gray-400 mt-2">Enter your WhatsApp number and get a pairing code — or scan the QR.</p>
+          </div>
+          <div class="card p-5">
+            <div class="gold-text font-extrabold text-sm">STEP 2</div>
+            <p class="text-sm text-gray-400 mt-2">Link the device in WhatsApp: <span class="text-gray-200">Settings → Linked Devices → Link a Device</span>.</p>
+          </div>
+          <div class="card p-5">
+            <div class="gold-text font-extrabold text-sm">STEP 3</div>
+            <p class="text-sm text-gray-400 mt-2">Copy your session ID and paste it into your June X bot deployment.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="px-6 py-6 border-t border-yellow-500/10 text-center text-gray-500 text-xs">
+    &copy; <span id="yr"></span> June X — Session Server
+  </footer>
+  <script>
+    document.getElementById('yr').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>

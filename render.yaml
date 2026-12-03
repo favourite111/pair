@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: june-x-sessions
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false      # set in Render dashboard (Postgres or Mongo URI)
+      - key: SESSION_PREFIX
+        value: JUNE-X~
+      - key: BOT_REPO
+        value: https://github.com/eminentboy11/velvet-sparrow-sessions
+      - key: SESSION_REPLY_TEXT
+        value: "> *JUNE X SESSIONS*"
+      - key: PAIR_BROWSER
+        value: ubuntu:Chrome
+      - key: SESSION_TTL_DAYS
+        value: "30"
+      - key: SESSION_ID_LENGTH
+        value: "6"
+      - key: INTAKE_URL
+        sync: false   # optional: https://your-dbapi/v1/intake/session
+      - key: INTAKE_KEY
+        sync: false   # optional: the dbapi JUNE_INTAKE_KEY
