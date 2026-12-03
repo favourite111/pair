@@ -121,9 +121,10 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
     });
 }
 
-app.listen(PORT, () => {
+app.listen(PORT, config.HOST, () => {
     console.log(
-        `\nDeployment Successful!\n\n June X Session Server running on http://localhost:${PORT}`,
+        `\nDeployment Successful!\n\n June X Session Server listening on http://${config.HOST}:${PORT}` +
+        `\n (if this port is not your panel's allocated port, set PORT=<allocated port> in the panel env)`,
     );
     // init() first: the guard needs to know whether storage actually connected.
     Promise.resolve(init(config))

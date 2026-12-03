@@ -21,7 +21,26 @@ module.exports = {
     // Linked-device identity shown in WhatsApp > Linked devices. Format "os:Browser" with os = ubuntu | macos | windows.
     // Some accounts reject the Mac OS/Safari identity (official WhatsApp Web = Chrome/Linux works), so default to ubuntu:Chrome.
     PAIR_BROWSER: process.env.PAIR_BROWSER || "ubuntu:Chrome",
-    PORT: process.env.PORT || 50900,
+    // Port to listen on. Hosting panels assign a port and use different env var
+    // names for it (PORT, SERVER_PORT, APP_PORT, HTTP_PORT, RAILWAY_PORT, …), so
+    // try them all. FALLBACK 50900. If your panel shows an "allocated port",
+    // set PORT=<that number> in the panel's env vars to be certain.
+    PORT: (() => {
+      const raw =
+        process.env.PORT ||
+        process.env.SERVER_PORT ||
+        process.env.APP_PORT ||
+        process.env.HTTP_PORT ||
+        process.env.RAILWAY_PORT ||
+        process.env.KOYEB_PORT ||
+        process.env.RENDER_PORT ||
+        process.env.VCAP_APP_PORT ||
+        50900;
+      const n = parseInt(raw, 10);
+      return Number.isFinite(n) && n > 0 ? n : 50900;
+    })(),
+    // Bind address — must be 0.0.0.0 so the panel's port mapping can reach it.
+    HOST: process.env.HOST || process.env.BIND_HOST || "0.0.0.0",
     // set DEBUG=true for full per-event pairing logs (default: quiet)
     DEBUG: /^(1|true|yes|on)$/i.test(String(process.env.DEBUG || '')),
     SESSION_PREFIX: process.env.SESSION_PREFIX || "JUNE-X~",
