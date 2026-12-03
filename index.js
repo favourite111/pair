@@ -103,7 +103,7 @@ app.get("/health", (req, res) => {
         status: 200,
         success: true,
         service: "June X Sessions",
-        storage: isConfigured() ? "database" : "inline-zlib",
+        storage: isConfigured() ? (sessionStore.getBackend ? sessionStore.getBackend() : "database") : "none",
         timestamp: new Date().toISOString(),
     });
 });

@@ -24,12 +24,25 @@ function checkConfig(config, store) {
     const errors = [];
     const warnings = [];
 
-    // 1. storage — pairing cannot issue a session without it
+    // 1. storage — pairing cannot issue a session without it.
+    //    A local-file fallback now covers the "no DATABASE_URL" case, so this only
+    //    errors when even that could not be initialised.
     if (!store || typeof store.isConfigured !== 'function' || !store.isConfigured()) {
         errors.push(
-            'No session storage: DATABASE_URL is missing or the database did not connect. ' +
+            'No session storage: the local file fallback could not be initialised. ' +
             'Pairing is refused — set DATABASE_URL (postgres://… or mongodb+srv://…) and restart.'
         );
+    } else {
+        // Local-file fallback works, but it is not durable on hosts with an
+        // ephemeral filesystem (a redeploy wipes it). Say so loudly at boot.
+        const backend = typeof store.getBackend === 'function' ? store.getBackend() : null;
+        if (backend === 'file') {
+            warnings.push(
+                'Storing sessions in a LOCAL FILE (no DATABASE_URL) — fine for testing, ' +
+                'but ephemeral hosts lose sessions on redeploy. Set DATABASE_URL ' +
+                '(mongodb+srv://… or postgresql://…) for production.'
+            );
+        }
     }
 
     // 2. session id length — generateShortId() throws on bad values, but only at
