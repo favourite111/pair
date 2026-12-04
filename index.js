@@ -6,7 +6,7 @@ const config = require("./config");
 const { PORT } = config;
 const { qrRoute, pairRoute } = require("./routes");
 const sessionStore = require("./store/sessionStore");
-const { init, isConfigured, getSession, getKeys, bareId } = sessionStore;
+const { init, isConfigured, getSession } = sessionStore;
 const { checkConfig, reportPreflight } = require("./store/preflight");
 const app = express();
 app.set("json spaces", 2);
@@ -71,32 +71,9 @@ app.get("/session/:id", async (req, res) => {
     }
 });
 
-// App-state rows for a handle. Same auth posture as /session/:id for now (see
-// CODE_AUDIT.md C2) — both must be tightened together.
-app.get("/session/:id/keys", async (req, res) => {
-    if (!isConfigured()) {
-        return res.status(503).json({ ok: false, error: "no_storage" });
-    }
-    const shortId = bareId(req.params.id);
-    if (!shortId) {
-        return res.status(400).json({ ok: false, error: "bad_handle" });
-    }
-    try {
-        const keys = await getKeys(shortId);
-        return res.json({
-            ok: true,
-            handle: req.params.id,
-            shortId,
-            count: keys.length,
-            // Empty means: predates the feature, was over budget, or unknown handle.
-            // Bots treat all three the same — restore creds, rebuild keys from the seed.
-            appState: keys.length > 0 ? "stored" : "none",
-            keys,
-        });
-    } catch (e) {
-        return res.status(500).json({ ok: false, error: "retrieve_failed" });
-    }
-});
+// NOTE: the old /session/:id/keys endpoint is gone — /session/:id now returns the
+// all-in-one v2 bundle (creds + app-state-sync-key/version + device-list +
+// identity-key), so it carries everything a bot needs in one fetch.
 
 app.get("/health", (req, res) => {
     res.json({

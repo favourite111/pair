@@ -29,6 +29,24 @@ const {
 
 const sessionDir = path.join(__dirname, "session");
 
+// Files that make up a complete WhatsApp auth state. Bundled together into one
+// v2 multi-file session (creds + app-state sync keys/versions + device list +
+// identity keys) so the bot restores a FULL session — byte-compatible with the
+// gifted session server's bundle, which SUBZERO unpacks into session/.
+const BUNDLE_RE = /^(creds\.json|app-state-sync-key-.*\.json|app-state-sync-version-.*\.json|device-list-.*\.json|identity-key-.*\.json)$/;
+
+/** Read the auth dir and return { v: 2, files: { filename: <parsed json> } }, or null if creds are missing. */
+function buildSessionBundle(sessionPath) {
+    const files = {};
+    for (const name of fs.readdirSync(sessionPath)) {
+        if (!BUNDLE_RE.test(name)) continue;
+        try {
+            files[name] = JSON.parse(fs.readFileSync(path.join(sessionPath, name), 'utf8'));
+        } catch (_) { /* skip a file Baileys is still mid-writing */ }
+    }
+    return files['creds.json'] ? { v: 2, files } : null;
+}
+
 // number -> live pairing, so a new request for the same number supersedes the old socket
 // (otherwise two sockets fight over one number and the first code silently dies).
 const activePairings = new Map();
@@ -180,7 +198,13 @@ router.get('/', async (req, res) => {
 
                     if (!sessionData) { R.outcome = 'no_creds'; await cleanUpSession(); return; }
 
-                    const compressedData = zlib.gzipSync(sessionData);
+                    // Build the complete v2 multi-file bundle (creds + app-state-sync-key/version +
+                    // device-list + identity-key) so SUBZERO restores a full session — same shape as
+                    // the gifted session server. The retry loop above guarantees creds.json is ready;
+                    // the rest of the files are captured from disk at this point.
+                    const bundle = buildSessionBundle(path.join(sessionDir, id));
+                    if (!bundle) { R.outcome = 'no_creds'; await cleanUpSession(); return; }
+                    const compressedData = zlib.gzipSync(JSON.stringify(bundle));
                     const b64data = compressedData.toString('base64');
                     const fullSession = SESSION_PREFIX + b64data;
 

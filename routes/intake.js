@@ -12,13 +12,12 @@
  *   → { ok: true, handle: "JUNE-X~xxxxxx", token: "JUNE-X~xxxxxx" }
  *
  * What is stored:
- *   - the creds row, gzip+b64 behind the prefix — byte-identical to native
- *     pairing, so a handle minted here loads exactly like a local one
- *   - app-state rows (app-state-sync-key / app-state-sync-version), if the
- *     sending site included them. It only does when its APP_STATE_BUDGET gate
- *     said "stored", so an over-budget account arrives without them on purpose.
- *     They land in june_keys via saveKeys(); without them the bot still works,
- *     it just cannot do the chatModify() family (archive/pin/mute/star/labels).
+ *   - the all-in-one v2 multi-file bundle (creds + app-state-sync-key/version +
+ *     device-list + identity-key), gzip+b64 behind the prefix — byte-identical to
+ *     native pairing, so a handle minted here loads exactly like a local one.
+ *   - app-state rows are ALSO mirrored into june_keys via saveKeys() (the budget
+ *     vault), so the bot can still do the chatModify() family (archive/pin/mute/
+ *     star/labels) even if it restores without app-state.
  *   - pre-keys, session keys and sender keys are still NOT persisted: bots
  *     rebuild those from the creds seed (the static-blob contract).
  *
@@ -33,6 +32,25 @@ const sessionStore = require('../store/sessionStore');   // called via the modul
 const { SESSION_PREFIX, INTAKE_KEY } = require('../config');
 
 const router = express.Router();
+
+// Key types that go into the all-in-one v2 bundle (mirrors the gifted server's
+// bundle). pre-key / session / sender-key are deliberately excluded — bots
+// rebuild those from the creds seed (the static-blob contract).
+const BUNDLE_KEY_TYPES = new Set(['app-state-sync-key', 'app-state-sync-version', 'device-list', 'identity-key']);
+
+// Reverse of parseKeyFilename's id decode → reconstruct the on-disk filename.
+function encodeKeyFilename(type, id) {
+    return `${type}-${String(id).replace(/:/g, '-').replace(/\//g, '__')}.json`;
+}
+
+// Build the same v2 multi-file bundle the native pairing path produces.
+function buildIntakeBundle(credsValue, keyRows) {
+    const files = { 'creds.json': JSON.parse(credsValue) };
+    for (const r of keyRows) {
+        try { files[encodeKeyFilename(r.type, r.id)] = JSON.parse(r.value); } catch (_) {}
+    }
+    return { v: 2, files };
+}
 
 // In-memory rate limiter: 20 requests / hour / IP (intake is site-to-site).
 const hits = new Map();
@@ -81,7 +99,7 @@ router.post('/session', async (req, res) => {
     const appRows = [];
     if (Array.isArray(snap.sessionKeys)) {
         for (const row of snap.sessionKeys) {
-            if (!row || (row.type !== 'app-state-sync-key' && row.type !== 'app-state-sync-version')) continue;
+            if (!row || !BUNDLE_KEY_TYPES.has(row.type)) continue;
             if (typeof row.id !== 'string' || typeof row.value !== 'string') {
                 return res.status(400).json({ ok: false, error: 'bad_key_row', message: 'app-state rows need string id and value.' });
             }
@@ -95,7 +113,11 @@ router.post('/session', async (req, res) => {
     }
 
     try {
-        const b64data = zlib.gzipSync(credsRow.value).toString('base64');
+        // Store the same all-in-one v2 multi-file bundle the native pairing path
+        // produces (creds + app-state-sync-key/version + device-list + identity-key),
+        // so a handle minted here loads exactly like a local one in SUBZERO.
+        const bundle = buildIntakeBundle(credsRow.value, appRows);
+        const b64data = zlib.gzipSync(JSON.stringify(bundle)).toString('base64');
         const shortId = await sessionStore.saveSession(SESSION_PREFIX + b64data);
         const handle = `${SESSION_PREFIX}${shortId}`;
 
